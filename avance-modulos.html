@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avance por Módulo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --navy: #141B2E;
+    --navy-soft: #1E2740;
+    --page-bg: #F3F5F8;
+    --card-bg: #FFFFFF;
+    --border: #E4E7EC;
+    --text-main: #1B1F27;
+    --text-muted: #6B7080;
+    --text-faint: #9599A6;
+
+    --gray-bg:#EDEEF0; --gray-fg:#5B6070; --gray-ring:#C7CBD1;
+    --orange-bg:#FFE8D5; --orange-fg:#B15C00; --orange-ring:#F5A05A;
+    --blue-bg:#DCEAFE; --blue-fg:#1D4ED8; --blue-ring:#5B9BF5;
+    --purple-bg:#EDE3FB; --purple-fg:#6D28D9; --purple-ring:#A87CE8;
+    --green-bg:#DCF5E3; --green-fg:#157347; --green-ring:#3FBE72;
+    --red-bg:#FBE1E1; --red-fg:#B91C1C; --red-ring:#E5636B;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { background: transparent; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--text-main);
+  }
+
+  .wrap {
+    background: var(--page-bg);
+    padding: 28px 20px 60px;
+    min-height: 100%;
+  }
+
+  .container { max-width: 980px; margin: 0 auto; }
+
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+
+  h1 {
+    font-size: 21px;
+    font-weight: 700;
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+    color: var(--navy);
+  }
+  .subtitle { font-size: 13px; color: var(--text-muted); margin: 0; }
+
+  .save-indicator {
+    font-size: 12px;
+    color: var(--text-faint);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 20px;
+    transition: opacity .3s ease;
+  }
+  .save-indicator .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green-ring);
+    opacity: 0;
+    transition: opacity .2s ease;
+  }
+  .save-indicator.saving .dot { background: var(--orange-ring); opacity: 1; }
+  .save-indicator.saved .dot { background: var(--green-ring); opacity: 1; }
+
+  /* Summary */
+  .summary {
+    background: var(--navy);
+    border-radius: 14px;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin-bottom: 20px;
+    color: #fff;
+  }
+  .ring-wrap { position: relative; width: 64px; height: 64px; flex-shrink: 0; }
+  .ring-wrap svg { transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: rgba(255,255,255,0.14); stroke-width: 7; }
+  .ring-fg { fill: none; stroke: #6FE3A6; stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray .5s ease; }
+  .ring-label {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700;
+  }
+  .summary-text .n { font-size: 13px; color: rgba(255,255,255,0.6); margin: 0 0 2px; }
+  .summary-text .v { font-size: 15px; font-weight: 600; margin: 0; }
+
+  /* Legend */
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 14px 22px;
+    font-size: 12px; color: var(--text-muted);
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 16px;
+    margin-bottom: 20px;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* Tabla */
+  .add-module-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 10px;
+  }
+  .add-module-btn {
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px dashed var(--text-faint);
+    background: transparent;
+    color: var(--navy);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .add-module-btn:hover { border-color: var(--navy); background: var(--card-bg); }
+
+  .table-wrap {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(20, 27, 46, 0.04);
+    overflow-x: auto;
+  }
+  .tracker-table {
+    width: 100%;
+    min-width: 780px;
+    border-collapse: collapse;
+  }
+  .tracker-table thead th {
+    background: var(--navy);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    text-align: left;
+    padding: 12px 16px;
+    white-space: nowrap;
+  }
+  .tracker-table thead th:first-child { border-top-left-radius: 13px; }
+  .tracker-table thead th:last-child { border-top-right-radius: 13px; }
+
+  .tracker-table tbody td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .tracker-table tbody tr:last-child td { border-bottom: none; }
+  .tracker-table tbody tr:nth-child(even) { background: #FAFBFC; }
+  .tracker-table tbody tr:hover { background: #EFF2F6; }
+
+  .cell-modulo {
+    border-left: 4px solid var(--gray-ring);
+    transition: border-left-color .16s ease;
+  }
+
+  .mod-view-row, .mod-edit-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mod-name { font-size: 13px; font-weight: 700; color: var(--text-main); line-height: 1.35; }
+
+  .material-symbols-outlined {
+    font-family: 'Material Symbols Outlined';
+    font-weight: normal;
+    font-style: normal;
+    font-size: 18px;
+    line-height: 1;
+    display: inline-block;
+    white-space: nowrap;
+    letter-spacing: normal;
+    word-wrap: normal;
+    direction: ltr;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .icon-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-faint);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    border-radius: 5px;
+    opacity: 0;
+    transition: opacity .12s ease, background .12s ease, color .12s ease;
+  }
+  .data-row:hover .icon-btn, .data-row:focus-within .icon-btn { opacity: 1; }
+  .icon-btn:hover { background: var(--gray-bg); color: var(--navy); }
+  .icon-btn.delete-row-btn:hover { background: var(--red-bg); color: var(--red-fg); }
+  .icon-btn.save-name-btn, .icon-btn.cancel-name-btn { opacity: 1; }
+  .icon-btn.save-name-btn { color: var(--green-fg); }
+  .icon-btn.cancel-name-btn { color: var(--red-fg); }
+
+  .mod-name-input {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 8px;
+    border: 1px solid var(--navy);
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-main);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(20, 27, 46, 0.08);
+  }
+  .mod-name-input:focus { outline: none; }
+
+  .avance-input-row { display: flex; align-items: center; gap: 8px; }
+  .avance-bar-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--gray-bg);
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .avance-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--gray-ring);
+    width: 0%;
+    transition: width .3s ease, background .2s ease;
+  }
+  .pct-wrap { position: relative; display: inline-flex; align-items: center; }
+  .pct-wrap::after {
+    content: "%";
+    position: absolute;
+    right: 9px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-faint);
+    pointer-events: none;
+  }
+  input[type="number"].pct-input {
+    width: 62px;
+    padding: 6px 20px 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: right;
+    background: #FAFBFC;
+    color: var(--text-main);
+    transition: border-color .12s ease, box-shadow .12s ease;
+    -moz-appearance: textfield;
+  }
+  input[type="number"].pct-input::-webkit-outer-spin-button,
+  input[type="number"].pct-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"].pct-input:focus,
+  textarea.notas:focus,
+  select.estado-select:focus,
+  input.estado-input:focus {
+    outline: none;
+    border-color: var(--navy);
+    box-shadow: 0 0 0 3px rgba(20, 27, 46, 0.08);
+  }
+  .status-pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  textarea.notas {
+    width: 100%;
+    min-height: 40px;
+    resize: vertical;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    font-family: inherit;
+    color: var(--text-main);
+    background: #FAFBFC;
+    transition: border-color .12s ease, box-shadow .12s ease;
+  }
+  textarea.notas::placeholder { color: var(--text-faint); }
+
+  select.estado-select {
+    width: 100%;
+    padding: 7px 30px 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    font-weight: 600;
+    background-color: #FAFBFC;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236B7080' stroke-width='1.5' fill='none' fill-rule='evenodd'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 11px center;
+    appearance: none;
+    -webkit-appearance: none;
+    color: var(--text-main);
+    cursor: pointer;
+    transition: border-color .12s ease, box-shadow .12s ease;
+  }
+
+  .footer-actions {
+    margin-top: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .excel-actions { display: flex; gap: 8px; }
+  .excel-btn {
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--navy);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .excel-btn:hover { border-color: var(--navy); }
+  .excel-btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .excel-status {
+    font-size: 11.5px;
+    color: var(--text-faint);
+    margin-top: 6px;
+  }
+  .reset-btn {
+    font-size: 12px;
+    color: var(--text-faint);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 4px;
+  }
+  .reset-btn:hover { color: var(--red-fg); }
+
+  .loading-state {
+    padding: 60px 0;
+    text-align: center;
+    color: var(--text-faint);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="container" id="app">
+    <div class="loading-state">Cargando avance…</div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "modulos-avance-v1";
+
+const DEFAULT_MODULES = [
+  "Módulo de producto",
+  "Carrito de compra",
+  "Garantías resumen",
+  "Garantías dentro de productos",
+  "Comité",
+  "Evaluación comercial",
+  "Documentos",
+  "Simulador",
+  "Indagación",
+  "Oferta",
+  "Comportamiento comercial",
+  "Estado de carga de información"
+];
+
+const ESTADOS = [
+  { value: "Pendiente", bg: "var(--gray-bg)", fg: "var(--gray-fg)", accent: "var(--gray-ring)" },
+  { value: "En revisión", bg: "var(--purple-bg)", fg: "var(--purple-fg)", accent: "var(--purple-ring)" },
+  { value: "Validado con cambios", bg: "var(--orange-bg)", fg: "var(--orange-fg)", accent: "var(--orange-ring)" },
+  { value: "Validado", bg: "var(--green-bg)", fg: "var(--green-fg)", accent: "var(--green-ring)" },
+  { value: "Rechazado", bg: "var(--red-bg)", fg: "var(--red-fg)", accent: "var(--red-ring)" }
+];
+const ESTADO_VALUES = ESTADOS.map(e => e.value);
+
+function defaultData() {
+  return DEFAULT_MODULES.map((nombre, i) => ({
+    id: "m" + i,
+    modulo: nombre,
+    avance: 0,
+    notas: "",
+    estado: "Pendiente"
+  }));
+}
+
+// Migra datos guardados con el esquema anterior (campos "validado" + "estado" libre)
+function migrateItem(item) {
+  if (item.validado !== undefined) {
+    const map = { "Sí": "Validado", "No": "Rechazado", "Pendiente": "Pendiente" };
+    const oldDetalle = (item.estado || "").trim();
+    const nuevoEstado = map[item.validado] || "Pendiente";
+    if (oldDetalle && !ESTADO_VALUES.includes(oldDetalle)) {
+      item.notas = (item.notas ? item.notas + " " : "") + "[Detalle previo: " + oldDetalle + "]";
+    }
+    item.estado = nuevoEstado;
+    delete item.validado;
+  }
+  if (!ESTADO_VALUES.includes(item.estado)) item.estado = "Pendiente";
+  return item;
+}
+
+let state = null;
+let saveTimeout = null;
+const editingNames = new Set();
+let pendingFocusId = null;
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function addModule() {
+  const id = "m" + Date.now();
+  state.push({ id, modulo: "Nuevo módulo", avance: 0, notas: "", estado: "Pendiente" });
+  editingNames.add(id);
+  pendingFocusId = id;
+  persist();
+  render();
+}
+
+function deleteModule(id) {
+  const item = state.find(m => m.id === id);
+  if (!item) return;
+  if (confirm(`¿Eliminar el módulo "${item.modulo}"? Esta acción no se puede deshacer.`)) {
+    state = state.filter(m => m.id !== id);
+    editingNames.delete(id);
+    persist();
+    render();
+  }
+}
+
+function startEditName(id) {
+  editingNames.add(id);
+  pendingFocusId = id;
+  render();
+}
+
+function cancelEditName(id) {
+  editingNames.delete(id);
+  render();
+}
+
+function saveEditName(id) {
+  const rowEl = document.getElementById("row-" + id);
+  const input = rowEl ? rowEl.querySelector(".mod-name-input") : null;
+  const item = state.find(m => m.id === id);
+  if (item && input) {
+    const value = input.value.trim();
+    item.modulo = value || item.modulo;
+  }
+  editingNames.delete(id);
+  scheduleSave();
+  render();
+}
+
+function avanceStyle(pct) {
+  pct = Number(pct) || 0;
+  if (pct >= 100) return { label: "Completado", bg: "var(--green-bg)", fg: "var(--green-fg)", ring: "var(--green-ring)" };
+  if (pct >= 90) return { label: "En revisión", bg: "var(--purple-bg)", fg: "var(--purple-fg)", ring: "var(--purple-ring)" };
+  if (pct >= 50) return { label: "Avanzado", bg: "var(--blue-bg)", fg: "var(--blue-fg)", ring: "var(--blue-ring)" };
+  if (pct >= 1) return { label: "En progreso", bg: "var(--orange-bg)", fg: "var(--orange-fg)", ring: "var(--orange-ring)" };
+  return { label: "Sin iniciar", bg: "var(--gray-bg)", fg: "var(--gray-fg)", ring: "var(--gray-ring)" };
+}
+
+function estadoStyle(status) {
+  return ESTADOS.find(e => e.value === status) || ESTADOS[0];
+}
+
+function ringSvg(pct, size, strokeWidth, ringColor) {
+  const r = (size - strokeWidth) / 2;
+  const c = 2 * Math.PI * r;
+  const offset = c * (1 - Math.min(Math.max(pct, 0), 100) / 100);
+  return `
+    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+      <circle class="ring-bg" cx="${size/2}" cy="${size/2}" r="${r}" stroke-width="${strokeWidth}"/>
+      <circle class="ring-fg" cx="${size/2}" cy="${size/2}" r="${r}" stroke-width="${strokeWidth}"
+        stroke="${ringColor}"
+        stroke-dasharray="${c}" stroke-dashoffset="${offset}"/>
+    </svg>`;
+}
+
+function computeAverage() {
+  if (!state.length) return 0;
+  const sum = state.reduce((acc, m) => acc + (Number(m.avance) || 0), 0);
+  return Math.round(sum / state.length);
+}
+
+function setSaveIndicator(mode) {
+  const el = document.getElementById("save-indicator");
+  if (!el) return;
+  el.classList.remove("saving", "saved");
+  if (mode === "saving") {
+    el.classList.add("saving");
+    el.querySelector(".label").textContent = "Guardando…";
+  } else if (mode === "saved") {
+    el.classList.add("saved");
+    el.querySelector(".label").textContent = "Guardado";
+    setTimeout(() => {
+      if (el.classList.contains("saved")) el.querySelector(".label").textContent = "";
+    }, 1800);
+  }
+}
+
+async function persist() {
+  setSaveIndicator("saving");
+  try {
+    await window.storage.set(STORAGE_KEY, JSON.stringify(state), false);
+    setSaveIndicator("saved");
+  } catch (err) {
+    console.error("Error guardando:", err);
+    const el = document.getElementById("save-indicator");
+    if (el) el.querySelector(".label").textContent = "Error al guardar";
+  }
+}
+
+function scheduleSave() {
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(persist, 500);
+}
+
+function updateField(id, field, value) {
+  const item = state.find(m => m.id === id);
+  if (!item) return;
+  item[field] = value;
+  scheduleSave();
+  if (field === "avance" || field === "estado") {
+    renderRow(item);
+    renderSummary();
+  }
+}
+
+function renderRow(item) {
+  const rowEl = document.getElementById("row-" + item.id);
+  if (!rowEl) return;
+  const aStyle = avanceStyle(item.avance);
+  const eStyle = estadoStyle(item.estado);
+
+  const pillA = rowEl.querySelector(".avance-pill");
+  pillA.textContent = aStyle.label;
+  pillA.style.background = aStyle.bg;
+  pillA.style.color = aStyle.fg;
+
+  const bar = rowEl.querySelector(".avance-bar-fill");
+  bar.style.width = Math.min(100, Math.max(0, Number(item.avance) || 0)) + "%";
+  bar.style.background = "var(--green-ring)";
+
+  const sel = rowEl.querySelector(".estado-select");
+  sel.style.background = eStyle.bg;
+  sel.style.color = eStyle.fg;
+
+  rowEl.querySelector(".cell-modulo").style.borderLeftColor = eStyle.accent;
+}
+
+function renderSummary() {
+  const avg = computeAverage();
+  document.getElementById("summary-ring").innerHTML = ringSvg(avg, 64, 7, "#6FE3A6");
+  document.getElementById("summary-ring-label").textContent = avg + "%";
+  document.getElementById("summary-value").textContent =
+    avg + "% de avance promedio · " + state.filter(m => m.estado === "Validado").length + "/" + state.length + " módulos validados";
+}
+
+function render() {
+  const app = document.getElementById("app");
+  app.innerHTML = `
+    <div class="top">
+      <div>
+        <h1>Avance por Módulo</h1>
+        <p class="subtitle">Rediseño Venta Empresa</p>
+      </div>
+      <div class="save-indicator" id="save-indicator"><span class="dot"></span><span class="label"></span></div>
+    </div>
+
+    <div class="summary">
+      <div class="ring-wrap">
+        <div id="summary-ring"></div>
+        <div class="ring-label" id="summary-ring-label"></div>
+      </div>
+      <div class="summary-text">
+        <p class="n">Progreso general</p>
+        <p class="v" id="summary-value"></p>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><i style="background:var(--gray-ring)"></i>0% Sin iniciar</span>
+      <span><i style="background:var(--orange-ring)"></i>1–49% En progreso</span>
+      <span><i style="background:var(--blue-ring)"></i>50–89% Avanzado</span>
+      <span><i style="background:var(--purple-ring)"></i>90–99% En revisión</span>
+      <span><i style="background:var(--green-ring)"></i>100% Completado</span>
+    </div>
+
+    <div class="add-module-row">
+      <button type="button" class="add-module-btn" id="add-module-btn"><span class="material-symbols-outlined">add</span>Agregar módulo</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="tracker-table">
+        <colgroup>
+          <col style="width:28%">
+          <col style="width:14%">
+          <col style="width:20%">
+          <col style="width:38%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Módulo</th>
+            <th>Avance</th>
+            <th>Estado de validación</th>
+            <th>Notas / Faltantes</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <div class="footer-actions">
+      <div>
+        <div class="excel-actions">
+          <button class="excel-btn primary" id="export-btn"><span class="material-symbols-outlined">file_download</span>Exportar a Excel</button>
+          <button class="excel-btn" id="import-btn"><span class="material-symbols-outlined">file_upload</span>Importar desde Excel</button>
+          <input type="file" id="import-file" accept=".xlsx,.xls" style="display:none"/>
+        </div>
+        <div class="excel-status" id="excel-status"></div>
+      </div>
+      <button class="reset-btn" id="reset-btn">Restablecer todos los valores</button>
+    </div>
+  `;
+
+  const rowsEl = document.getElementById("rows");
+  state.forEach(item => {
+    const tr = document.createElement("tr");
+    tr.className = "data-row";
+    tr.id = "row-" + item.id;
+    tr.innerHTML = `
+      <td class="cell-modulo">
+        ${editingNames.has(item.id) ? `
+          <div class="mod-edit-row">
+            <input type="text" class="mod-name-input" value="${escapeHtml(item.modulo)}" data-action="name-input"/>
+            <button type="button" class="icon-btn save-name-btn" title="Guardar" data-action="save-name"><span class="material-symbols-outlined">check</span></button>
+            <button type="button" class="icon-btn cancel-name-btn" title="Cancelar" data-action="cancel-name"><span class="material-symbols-outlined">close</span></button>
+          </div>
+        ` : `
+          <div class="mod-view-row">
+            <span class="mod-name">${escapeHtml(item.modulo)}</span>
+            <button type="button" class="icon-btn edit-name-btn" title="Editar nombre" data-action="edit-name"><span class="material-symbols-outlined">edit</span></button>
+            <button type="button" class="icon-btn delete-row-btn" title="Eliminar módulo" data-action="delete-row"><span class="material-symbols-outlined">delete</span></button>
+          </div>
+        `}
+      </td>
+      <td class="cell-avance">
+        <div class="avance-input-row">
+          <span class="pct-wrap"><input type="number" class="pct-input" min="0" max="100" value="${item.avance}" data-field="avance"/></span>
+          <span class="status-pill avance-pill"></span>
+        </div>
+        <div class="avance-bar-track"><div class="avance-bar-fill"></div></div>
+      </td>
+      <td class="cell-estado">
+        <select class="estado-select" data-field="estado">
+          ${ESTADOS.map(e => `<option value="${e.value}" ${item.estado === e.value ? "selected" : ""}>${e.value}</option>`).join("")}
+        </select>
+      </td>
+      <td class="cell-notas">
+        <textarea class="notas" placeholder="Agregar notas de faltantes..." data-field="notas">${item.notas}</textarea>
+      </td>
+    `;
+    rowsEl.appendChild(tr);
+
+    tr.querySelector('[data-field="avance"]').addEventListener("input", e => {
+      let v = Math.min(100, Math.max(0, Number(e.target.value) || 0));
+      updateField(item.id, "avance", v);
+    });
+    tr.querySelector('[data-field="estado"]').addEventListener("change", e => {
+      updateField(item.id, "estado", e.target.value);
+    });
+    tr.querySelector('[data-field="notas"]').addEventListener("input", e => {
+      updateField(item.id, "notas", e.target.value);
+    });
+
+    renderRow(item);
+  });
+
+  rowsEl.addEventListener("click", e => {
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    const rowEl = e.target.closest(".data-row");
+    if (!rowEl) return;
+    const id = rowEl.id.replace("row-", "");
+    const action = btn.dataset.action;
+    if (action === "edit-name") startEditName(id);
+    else if (action === "delete-row") deleteModule(id);
+    else if (action === "save-name") saveEditName(id);
+    else if (action === "cancel-name") cancelEditName(id);
+  });
+
+  rowsEl.addEventListener("keydown", e => {
+    if (e.target.matches(".mod-name-input")) {
+      const rowEl = e.target.closest(".data-row");
+      const id = rowEl.id.replace("row-", "");
+      if (e.key === "Enter") { e.preventDefault(); saveEditName(id); }
+      else if (e.key === "Escape") { e.preventDefault(); cancelEditName(id); }
+    }
+  });
+
+  renderSummary();
+
+  document.getElementById("add-module-btn").addEventListener("click", addModule);
+
+  document.getElementById("reset-btn").addEventListener("click", () => {
+    if (confirm("¿Restablecer todos los valores a su estado inicial? Esta acción no se puede deshacer.")) {
+      state = defaultData();
+      editingNames.clear();
+      persist();
+      render();
+    }
+  });
+
+  document.getElementById("export-btn").addEventListener("click", exportToExcel);
+  document.getElementById("import-btn").addEventListener("click", () => {
+    document.getElementById("import-file").click();
+  });
+  document.getElementById("import-file").addEventListener("change", handleImportFile);
+
+  if (pendingFocusId) {
+    const focusRow = document.getElementById("row-" + pendingFocusId);
+    const input = focusRow ? focusRow.querySelector(".mod-name-input") : null;
+    if (input) { input.focus(); input.select(); }
+    pendingFocusId = null;
+  }
+}
+
+const EXCEL_HEADERS = {
+  modulo: "Módulo",
+  avance: "Avance (%)",
+  estado: "Estado de validación",
+  notas: "Notas / Faltantes"
+};
+
+function excelStatus(msg, isError) {
+  const el = document.getElementById("excel-status");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.color = isError ? "var(--red-fg)" : "var(--text-faint)";
+}
+
+function exportToExcel() {
+  try {
+    const rows = state.map(m => ({
+      [EXCEL_HEADERS.modulo]: m.modulo,
+      [EXCEL_HEADERS.avance]: Number(m.avance) || 0,
+      [EXCEL_HEADERS.estado]: m.estado,
+      [EXCEL_HEADERS.notas]: m.notas || ""
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws["!cols"] = [{ wch: 32 }, { wch: 12 }, { wch: 22 }, { wch: 42 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Avance por módulo");
+    const today = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `avance-modulos-${today}.xlsx`);
+    excelStatus("Exportado " + new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }));
+  } catch (err) {
+    console.error(err);
+    excelStatus("No se pudo exportar el Excel", true);
+  }
+}
+
+function handleImportFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    try {
+      const data = new Uint8Array(evt.target.result);
+      const wb = XLSX.read(data, { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+
+      let matched = 0, unmatched = [];
+      rows.forEach(row => {
+        const nombre = String(row[EXCEL_HEADERS.modulo] || "").trim();
+        const item = state.find(m => m.modulo.trim().toLowerCase() === nombre.toLowerCase());
+        if (!item) { if (nombre) unmatched.push(nombre); return; }
+        matched++;
+        const rawAvance = row[EXCEL_HEADERS.avance];
+        const parsedAvance = typeof rawAvance === "number" ? rawAvance : parseFloat(String(rawAvance).replace(/[^\d.]/g, ""));
+        item.avance = isNaN(parsedAvance) ? item.avance : Math.min(100, Math.max(0, parsedAvance));
+        if (row[EXCEL_HEADERS.notas] !== undefined) item.notas = String(row[EXCEL_HEADERS.notas]);
+        const e = String(row[EXCEL_HEADERS.estado] || "").trim();
+        const matchEstado = ESTADO_VALUES.find(v => v.toLowerCase() === e.toLowerCase());
+        if (matchEstado) item.estado = matchEstado;
+      });
+
+      persist();
+      render();
+      excelStatus(
+        `Importado: ${matched} módulo(s) actualizados` +
+        (unmatched.length ? ` · sin coincidencia: ${unmatched.join(", ")}` : "")
+      );
+    } catch (err) {
+      console.error(err);
+      excelStatus("No se pudo leer el archivo. Verifica que sea el formato exportado por este tracker.", true);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  e.target.value = "";
+}
+
+async function init() {
+  try {
+    const result = await window.storage.get(STORAGE_KEY);
+    state = result && result.value ? JSON.parse(result.value).map(migrateItem) : defaultData();
+  } catch (err) {
+    state = defaultData();
+  }
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
